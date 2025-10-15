@@ -1,0 +1,65 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+import { FilterStatus } from "@/types/FilterStatus";
+
+const ITEMS_STORAGE_KEY = "@comprar:items";
+
+export type ItemStorage = {
+  id: string;
+  status: FilterStatus;
+  description: string;
+};
+
+async function getAll(): Promise<ItemStorage[]> {
+  try {
+    const storage = await AsyncStorage.getItem(ITEMS_STORAGE_KEY);
+
+    return storage ? JSON.parse(storage) : [];
+  } catch (error) {
+    throw new Error("GET_ITEMS: Erro ao obiter items de comparas.");
+  }
+}
+
+async function getByStatus(status: FilterStatus): Promise<ItemStorage[]> {
+  const all = await getAll();
+  return all.filter((item) => item.status === status);
+}
+
+async function save(items: ItemStorage[]): Promise<void> {
+  try {
+    await AsyncStorage.setItem(ITEMS_STORAGE_KEY, JSON.stringify(items));
+  } catch (error) {
+    throw new Error("SAVE_ITEMS: Erro ao salvar items");
+  }
+}
+
+async function add(newItem: ItemStorage): Promise<ItemStorage[]> {
+  const items = await getAll();
+  const updatedItems = [...items, newItem];
+  await save(updatedItems);
+
+  return updatedItems;
+}
+
+async function remove(id: string): Promise<void> {
+  const items = await getAll();
+  const filteredItems = items.filter((item) => item.id !== id);
+  await save(filteredItems);
+}
+
+async function clear(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(ITEMS_STORAGE_KEY);
+  } catch (error) {
+    throw new Error("CLEAR_ITEMS: Erro ao limpar a lista.");
+  }
+}
+
+export const itemsStorage = {
+  getAll,
+  getByStatus,
+  save,
+  add,
+  remove,
+  clear,
+};
